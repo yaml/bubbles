@@ -280,6 +280,11 @@ type Model struct {
 	// General settings.
 	cache *memoization.MemoCache[line, [][]rune]
 
+	preserveInput  bool
+	tabDisplay     string
+	manualScroll   bool
+	requestedWidth int
+
 	// Prompt is printed at the beginning of each line.
 	//
 	// When changing the value of Prompt after the model has been
@@ -308,6 +313,11 @@ type Model struct {
 	// CharLimit is the maximum number of characters this input element will
 	// accept. If 0 or less, there's no limit.
 	CharLimit int
+
+	// MaxLines is the maximum number of logical lines accepted by insertion
+	// and paste. The default is 10000. If 0 or less, there is no line limit.
+	// MaxContentHeight can additionally limit visual rows.
+	MaxLines int
 
 	// MaxHeight is the maximum height of the text area in rows. If 0 or less,
 	// there's no limit.
@@ -407,6 +417,7 @@ func New() Model {
 
 	m := Model{
 		CharLimit:            defaultCharLimit,
+		MaxLines:             maxLines,
 		MaxHeight:            defaultMaxHeight,
 		MaxWidth:             defaultMaxWidth,
 		Prompt:               lipgloss.ThickBorder().Left + " ",
@@ -532,7 +543,7 @@ func (m *Model) SetValue(s string) {
 
 // InsertString inserts a string at the cursor position.
 func (m *Model) InsertString(s string) {
-	m.insertRunesFromUserInput([]rune(s))
+	m.insertRunesFromUserInput(m.inputRunes(s))
 	m.recalculateHeight()
 }
 
@@ -547,7 +558,9 @@ func (m *Model) insertRunesFromUserInput(runes []rune) {
 	// Clean up any special characters in the input provided by the
 	// clipboard. This avoids bugs due to e.g. tab characters and
 	// whatnot.
-	runes = m.san().Sanitize(runes)
+	if !m.preserveInput {
+		runes = m.san().Sanitize(runes)
+	}
 
 	if m.CharLimit > 0 {
 		availSpace := m.CharLimit - m.Length()
@@ -582,8 +595,8 @@ func (m *Model) insertRunesFromUserInput(runes []rune) {
 	}
 
 	// Obey the maximum line limit.
-	if maxLines > 0 && len(m.value)+len(lines)-1 > maxLines {
-		allowedHeight := max(0, maxLines-len(m.value)+1)
+	if m.MaxLines > 0 && len(m.value)+len(lines)-1 > m.MaxLines {
+		allowedHeight := max(0, m.MaxLines-len(m.value)+1)
 		lines = lines[:allowedHeight]
 	}
 
@@ -653,7 +666,7 @@ func (m Model) Value() string {
 
 	var v strings.Builder
 	for _, l := range m.value {
-		v.WriteString(string(l))
+		v.WriteString(bufferString(l))
 		v.WriteByte('\n')
 	}
 
@@ -752,7 +765,7 @@ func (m *Model) setCursorLineRelative(delta int) {
 			break
 		}
 		_, end := graphemeAt(m.value[m.row], m.col)
-		offset += uniseg.StringWidth(string(m.value[m.row][m.col:end]))
+		offset += m.displayWidth(m.value[m.row][m.col:end])
 		m.col = end
 	}
 	if m.col < len(m.value[m.row]) {
@@ -824,6 +837,7 @@ func (m *Model) Blur() {
 
 // Reset sets the input to its default state with no input.
 func (m *Model) Reset() {
+	m.manualScroll = false
 	m.value = make([][]rune, minHeight, maxLines)
 	m.col = 0
 	m.row = 0
@@ -865,7 +879,7 @@ func (m *Model) Word() string {
 		end++
 	}
 
-	return string(line[start:end])
+	return bufferString(line[start:end])
 }
 
 // san initializes or retrieves the rune sanitizer.
@@ -1108,19 +1122,19 @@ func (m Model) LineInfo() LineInfo {
 				RowOffset:    i + 1,
 				StartColumn:  m.col,
 				Width:        len(grid[i+1]),
-				CharWidth:    uniseg.StringWidth(string(line)),
+				CharWidth:    m.displayWidth(line),
 			}
 		}
 
 		if counter+len(line) >= m.col {
 			return LineInfo{
-				CharOffset:   uniseg.StringWidth(string(line[:max(0, m.col-counter)])),
+				CharOffset:   m.displayWidth(line[:max(0, m.col-counter)]),
 				ColumnOffset: m.col - counter,
 				Height:       len(grid),
 				RowOffset:    i,
 				StartColumn:  counter,
 				Width:        len(line),
-				CharWidth:    uniseg.StringWidth(string(line)),
+				CharWidth:    m.displayWidth(line),
 			}
 		}
 
@@ -1132,6 +1146,9 @@ func (m Model) LineInfo() LineInfo {
 // repositionView repositions the view of the viewport based on the defined
 // scrolling behavior.
 func (m *Model) repositionView() {
+	if m.manualScroll {
+		return
+	}
 	// Hosts sometimes auto-resize the textarea to exactly fit the current
 	// number of soft-wrapped rows. When that happens, an old viewport offset can
 	// hide the first wrapped row even though the entire buffer now fits.
@@ -1214,6 +1231,12 @@ func (m *Model) PageDown() {
 // It is important that the width of the textarea be exactly the given width
 // and no more.
 func (m *Model) SetWidth(w int) {
+	m.setWidth(w)
+	m.recalculateHeight()
+}
+
+func (m *Model) setWidth(w int) {
+	m.requestedWidth = w
 	// Update prompt width only if there is no prompt function as
 	// [SetPromptFunc] updates the prompt width when it is called.
 	if m.promptFunc == nil {
@@ -1236,7 +1259,7 @@ func (m *Model) SetWidth(w int) {
 		const gap = 2
 
 		// Number of digits plus 1 cell for the margin.
-		reservedInner += numDigits(m.MaxHeight) + gap
+		reservedInner += m.lineNumberDigits() + gap
 	}
 
 	// Input width must be at least one more than the reserved inner and outer
@@ -1256,7 +1279,6 @@ func (m *Model) SetWidth(w int) {
 
 	m.viewport.SetWidth(inputWidth - reservedOuter)
 	m.width = inputWidth - reservedOuter - reservedInner
-	m.recalculateHeight()
 }
 
 // SetPromptFunc supersedes the Prompt field and sets a dynamic prompt instead.
@@ -1310,9 +1332,11 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 	switch msg := msg.(type) {
 	case tea.PasteMsg:
+		m.manualScroll = false
 		m.deleteSelection()
-		m.insertRunesFromUserInput([]rune(msg.Content))
+		m.InsertString(msg.Content)
 	case tea.KeyPressMsg:
+		m.manualScroll = false
 		switch {
 		case key.Matches(msg, m.KeyMap.DeleteAfterCursor):
 			if m.HasSelection() {
@@ -1481,12 +1505,12 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 				break
 			}
 			m.deleteSelection()
-			m.insertRunesFromUserInput([]rune(msg.Text))
+			m.InsertString(msg.Text)
 		}
 
 	case pasteMsg:
 		m.deleteSelection()
-		m.insertRunesFromUserInput([]rune(msg))
+		m.InsertString(string(msg))
 
 	case pasteErrMsg:
 		m.Err = msg
@@ -1574,7 +1598,7 @@ func (m *Model) view() string {
 				widestLineNumber = lnw
 			}
 
-			strwidth := uniseg.StringWidth(string(wrappedLine))
+			strwidth := m.displayWidth(wrappedLine)
 			padding := m.width - strwidth
 			// If the trailing space causes the line to be wider than the
 			// width, we should not draw it to the screen since it will result
@@ -1592,22 +1616,22 @@ func (m *Model) view() string {
 			// inline cursor: during a drag the highlight is the meaningful
 			// affordance, and mixing the two would double-style the same cell.
 			if selFrom, selTo, selected := m.selectionSpanFor(l, wrappedBase, len(wrappedLine)); selected {
-				s.WriteString(style.Render(string(wrappedLine[:selFrom])))
-				s.WriteString(styles.computedSelection().Render(string(wrappedLine[selFrom:selTo])))
-				s.WriteString(style.Render(string(wrappedLine[selTo:])))
+				s.WriteString(style.Render(m.displayText(wrappedLine[:selFrom])))
+				s.WriteString(styles.computedSelection().Render(m.displayText(wrappedLine[selFrom:selTo])))
+				s.WriteString(style.Render(m.displayText(wrappedLine[selTo:])))
 			} else if m.row == l && lineInfo.RowOffset == wl {
-				s.WriteString(style.Render(string(wrappedLine[:lineInfo.ColumnOffset])))
+				s.WriteString(style.Render(m.displayText(wrappedLine[:lineInfo.ColumnOffset])))
 				if m.col >= len(line) && lineInfo.CharOffset >= m.width {
 					m.virtualCursor.SetChar(" ")
 					s.WriteString(m.virtualCursor.View())
 				} else {
 					_, end := graphemeAt(wrappedLine, lineInfo.ColumnOffset)
-					m.virtualCursor.SetChar(string(wrappedLine[lineInfo.ColumnOffset:end]))
+					m.virtualCursor.SetChar(m.displayText(wrappedLine[lineInfo.ColumnOffset:end]))
 					s.WriteString(style.Render(m.virtualCursor.View()))
-					s.WriteString(style.Render(string(wrappedLine[end:])))
+					s.WriteString(style.Render(m.displayText(wrappedLine[end:])))
 				}
 			} else {
-				s.WriteString(style.Render(string(wrappedLine)))
+				s.WriteString(style.Render(m.displayText(wrappedLine)))
 			}
 			wrappedBase += len(wrappedLine)
 			s.WriteString(style.Render(strings.Repeat(" ", max(0, padding))))
@@ -1689,7 +1713,7 @@ func (m Model) lineNumberView(n int, isCursorLine bool) (str string) {
 	}
 
 	// Format line number dynamically based on the maximum number of lines.
-	digits := len(strconv.Itoa(m.MaxHeight))
+	digits := m.lineNumberDigits()
 	str = fmt.Sprintf(" %*v ", digits, str)
 
 	return textStyle.Render(lineNumberStyle.Render(str))
@@ -1907,7 +1931,12 @@ func (m Model) memoizedWrap(runes []rune, width int) [][]rune {
 	if v, ok := m.cache.Get(input); ok {
 		return v
 	}
-	v := wrap(runes, width)
+	var v [][]rune
+	if m.preserveInput || containsSpecialInput(runes) {
+		v = m.wrapPreserved(runes, width)
+	} else {
+		v = wrap(runes, width)
+	}
 	m.cache.Set(input, v)
 	return v
 }
@@ -1935,9 +1964,12 @@ func (m *Model) totalVisualLines() int {
 	return n
 }
 
-// recalculateHeight recomputes and applies the textarea height based on
-// content when DynamicHeight is enabled. It is a no-op otherwise.
+// recalculateHeight refreshes the unlimited line-number gutter and applies
+// the content height when DynamicHeight is enabled.
 func (m *Model) recalculateHeight() {
+	if m.MaxHeight <= 0 && m.requestedWidth > 0 {
+		m.setWidth(m.requestedWidth)
+	}
 	if !m.DynamicHeight {
 		return
 	}
@@ -1958,6 +1990,9 @@ func (m *Model) recalculateHeight() {
 // Otherwise it falls back to the legacy MaxHeight logical-line check for
 // backward compatibility.
 func (m *Model) atContentLimit() bool {
+	if m.MaxLines > 0 && len(m.value) >= m.MaxLines {
+		return true
+	}
 	if m.MaxContentHeight > 0 {
 		return m.totalVisualLines() >= m.MaxContentHeight
 	}

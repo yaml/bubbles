@@ -19,7 +19,11 @@ func graphemeAt(runes []rune, col int) (int, int) {
 	text := string(runes)
 	byteCol := 0
 	for _, r := range runes[:col] {
-		byteCol += utf8.RuneLen(r)
+		size := utf8.RuneLen(r)
+		if size < 0 {
+			size = len(string(utf8.RuneError))
+		}
+		byteCol += size
 	}
 
 	runeOffset := 0

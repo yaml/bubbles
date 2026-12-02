@@ -1,10 +1,7 @@
 package textarea
 
 import (
-	"strconv"
 	"strings"
-
-	"github.com/rivo/uniseg"
 )
 
 // Position is a location in the textarea's logical buffer: Row indexes a
@@ -29,27 +26,9 @@ func (p Position) before(q Position) bool {
 func (m Model) gutterWidth() int {
 	w := m.promptWidth
 	if m.ShowLineNumbers {
-		w += len(strconv.Itoa(m.MaxHeight)) + 2
+		w += m.lineNumberDigits() + 2
 	}
 	return w
-}
-
-// runeIndexForColumn returns the index of the first rune of the grapheme
-// occupying the given display column within runes, accounting for wide and
-// multi-rune graphemes. A column past the end of the line yields len(runes).
-func runeIndexForColumn(runes []rune, col int) int {
-	if col <= 0 {
-		return 0
-	}
-	w, i := 0, 0
-	for g := uniseg.NewGraphemes(string(runes)); g.Next(); {
-		if w+g.Width() > col {
-			return i
-		}
-		w += g.Width()
-		i += len(g.Runes())
-	}
-	return len(runes)
 }
 
 // PositionAt maps coordinates within the textarea's rendered area to a buffer
@@ -84,7 +63,7 @@ func (m Model) PositionAt(x, y int) Position {
 		base := 0
 		for _, wrappedLine := range wrapped {
 			if display == targetLine {
-				col := base + runeIndexForColumn(wrappedLine, contentX)
+				col := base + m.displayColumnIndex(wrappedLine, contentX)
 				return Position{Row: row, Col: clamp(col, 0, len(line))}
 			}
 			base += len(wrappedLine)
@@ -181,7 +160,7 @@ func (m Model) SelectedText() string {
 
 	if start.Row == end.Row {
 		line := m.value[start.Row]
-		return string(line[clamp(start.Col, 0, len(line)):clamp(end.Col, 0, len(line))])
+		return bufferString(line[clamp(start.Col, 0, len(line)):clamp(end.Col, 0, len(line))])
 	}
 
 	var b strings.Builder
@@ -189,11 +168,11 @@ func (m Model) SelectedText() string {
 		line := m.value[row]
 		switch row {
 		case start.Row:
-			b.WriteString(string(line[clamp(start.Col, 0, len(line)):]))
+			b.WriteString(bufferString(line[clamp(start.Col, 0, len(line)):]))
 		case end.Row:
-			b.WriteString(string(line[:clamp(end.Col, 0, len(line))]))
+			b.WriteString(bufferString(line[:clamp(end.Col, 0, len(line))]))
 		default:
-			b.WriteString(string(line))
+			b.WriteString(bufferString(line))
 		}
 		if row < end.Row {
 			b.WriteRune('\n')
