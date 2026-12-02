@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"charm.land/bubbles/v2/key"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/golden"
+	"github.com/yaml/bubbles/v2/key"
 )
 
 func TestFullHelp(t *testing.T) {

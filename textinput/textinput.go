@@ -8,15 +8,15 @@ import (
 	"strings"
 	"unicode"
 
-	"charm.land/bubbles/v2/cursor"
-	"charm.land/bubbles/v2/internal/runeutil"
-	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/x/ansi"
 	rw "github.com/mattn/go-runewidth"
 	"github.com/rivo/uniseg"
+	"github.com/yaml/bubbles/v2/cursor"
+	"github.com/yaml/bubbles/v2/internal/runeutil"
+	"github.com/yaml/bubbles/v2/key"
 )
 
 // Internal messages for clipboard operations.

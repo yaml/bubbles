@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"charm.land/bubbles/v2/help"
-	"charm.land/bubbles/v2/viewport"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/golden"
+	"github.com/yaml/bubbles/v2/help"
+	"github.com/yaml/bubbles/v2/viewport"
 )
 
 var testCols = []Column{

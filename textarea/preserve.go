@@ -6,8 +6,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"charm.land/bubbles/v2/internal/memoization"
 	"github.com/rivo/uniseg"
+	"github.com/yaml/bubbles/v2/internal/memoization"
 )
 
 // SetPreserveInput controls whether new input bypasses sanitization.

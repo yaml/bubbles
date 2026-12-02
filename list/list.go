@@ -16,11 +16,11 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/sahilm/fuzzy"
 
-	"charm.land/bubbles/v2/help"
-	"charm.land/bubbles/v2/key"
-	"charm.land/bubbles/v2/paginator"
-	"charm.land/bubbles/v2/spinner"
-	"charm.land/bubbles/v2/textinput"
+	"github.com/yaml/bubbles/v2/help"
+	"github.com/yaml/bubbles/v2/key"
+	"github.com/yaml/bubbles/v2/paginator"
+	"github.com/yaml/bubbles/v2/spinner"
+	"github.com/yaml/bubbles/v2/textinput"
 )
 
 func clamp[T cmp.Ordered](v, low, high T) T {

@@ -1,4 +1,4 @@
-module charm.land/bubbles/v2
+module github.com/yaml/bubbles/v2
 
 go 1.26.0
 

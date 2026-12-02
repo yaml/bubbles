@@ -1,12 +1,12 @@
 # Upgrading to Bubbles v2
 
-This guide covers every breaking change when migrating from Bubbles v1 (`github.com/charmbracelet/bubbles`) to Bubbles v2 (`charm.land/bubbles/v2`). It is written for both humans and LLM-assisted migration tools.
+This guide covers every breaking change when migrating from Bubbles v1 (`github.com/charmbracelet/bubbles`) to Bubbles v2 (`github.com/yaml/bubbles/v2`). It is written for both humans and LLM-assisted migration tools.
 
 > **Companion upgrades required.** Bubbles v2 requires Bubble Tea v2 and Lip Gloss v2. Upgrade all three together:
 >
 > ```sh
 > go get charm.land/bubbletea/v2@latest
-> go get charm.land/bubbles/v2@latest
+> go get github.com/yaml/bubbles/v2@latest
 > go get charm.land/lipgloss/v2@latest
 > ```
 
@@ -37,7 +37,7 @@ This guide covers every breaking change when migrating from Bubbles v1 (`github.
 
 ## 1. Import Paths
 
-Replace all `github.com/charmbracelet/bubbles` imports with `charm.land/bubbles/v2`:
+Replace all `github.com/charmbracelet/bubbles` imports with `github.com/yaml/bubbles/v2`:
 
 ```go
 // Before
@@ -60,19 +60,19 @@ import (
 
 // After
 import (
-    "charm.land/bubbles/v2/cursor"
-    "charm.land/bubbles/v2/help"
-    "charm.land/bubbles/v2/key"
-    "charm.land/bubbles/v2/list"
-    "charm.land/bubbles/v2/paginator"
-    "charm.land/bubbles/v2/progress"
-    "charm.land/bubbles/v2/spinner"
-    "charm.land/bubbles/v2/stopwatch"
-    "charm.land/bubbles/v2/table"
-    "charm.land/bubbles/v2/textarea"
-    "charm.land/bubbles/v2/textinput"
-    "charm.land/bubbles/v2/timer"
-    "charm.land/bubbles/v2/viewport"
+    "github.com/yaml/bubbles/v2/cursor"
+    "github.com/yaml/bubbles/v2/help"
+    "github.com/yaml/bubbles/v2/key"
+    "github.com/yaml/bubbles/v2/list"
+    "github.com/yaml/bubbles/v2/paginator"
+    "github.com/yaml/bubbles/v2/progress"
+    "github.com/yaml/bubbles/v2/spinner"
+    "github.com/yaml/bubbles/v2/stopwatch"
+    "github.com/yaml/bubbles/v2/table"
+    "github.com/yaml/bubbles/v2/textarea"
+    "github.com/yaml/bubbles/v2/textinput"
+    "github.com/yaml/bubbles/v2/timer"
+    "github.com/yaml/bubbles/v2/viewport"
 )
 ```
 
@@ -81,8 +81,8 @@ import (
 **Search-and-replace pattern:**
 
 ```
-github.com/charmbracelet/bubbles/  →  charm.land/bubbles/v2/
-github.com/charmbracelet/bubbles   →  charm.land/bubbles/v2
+github.com/charmbracelet/bubbles/  →  github.com/yaml/bubbles/v2/
+github.com/charmbracelet/bubbles   →  github.com/yaml/bubbles/v2
 ```
 
 ---

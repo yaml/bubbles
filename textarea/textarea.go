@@ -12,16 +12,16 @@ import (
 	"time"
 	"unicode"
 
-	"charm.land/bubbles/v2/cursor"
-	"charm.land/bubbles/v2/internal/memoization"
-	"charm.land/bubbles/v2/internal/runeutil"
-	"charm.land/bubbles/v2/key"
-	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rivo/uniseg"
+	"github.com/yaml/bubbles/v2/cursor"
+	"github.com/yaml/bubbles/v2/internal/memoization"
+	"github.com/yaml/bubbles/v2/internal/runeutil"
+	"github.com/yaml/bubbles/v2/key"
+	"github.com/yaml/bubbles/v2/viewport"
 )
 
 const (

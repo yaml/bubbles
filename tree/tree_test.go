@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/golden"
 
-	"charm.land/bubbles/v2/key"
+	"github.com/yaml/bubbles/v2/key"
 )
 
 func TestTree(t *testing.T) {

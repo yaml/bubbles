@@ -11,9 +11,9 @@ import (
 	ltree "charm.land/lipgloss/v2/tree"
 	"github.com/charmbracelet/x/ansi"
 
-	"charm.land/bubbles/v2/help"
-	"charm.land/bubbles/v2/key"
-	"charm.land/bubbles/v2/viewport"
+	"github.com/yaml/bubbles/v2/help"
+	"github.com/yaml/bubbles/v2/key"
+	"github.com/yaml/bubbles/v2/viewport"
 )
 
 const spacebar = " "
